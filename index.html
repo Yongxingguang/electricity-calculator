@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>峰谷电费计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        h1 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #409eff;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #337ecc;
+        }
+        .result-header {
+            margin-top: 25px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+        }
+        .result-header div {
+            flex: 1;
+            text-align: center;
+        }
+        .result-item {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 14px;
+            color: #666;
+        }
+        .result-item div {
+            flex: 1;
+            text-align: center;
+        }
+        .total-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #333;
+            text-align: center;
+        }
+        .error {
+            color: #f56c6c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>峰谷电费计算器</h1>
+        
+        <div class="input-group">
+            <label for="totalKwh">总用电量（度）</label>
+            <input type="number" id="totalKwh" placeholder="例如：100" min="0" step="0.1">
+            <div class="error" id="totalError">请输入有效的非负数</div>
+        </div>
+        
+        <div class="input-group">
+            <label for="peakPrice">峰时电价（元/度）</label>
+            <input type="number" id="peakPrice" placeholder="例如：0.5583" min="0" step="0.0001" value="0.5583">
+        </div>
+        
+        <div class="input-group">
+            <label for="valleyPrice">谷时电价（元/度）</label>
+            <input type="number" id="valleyPrice" placeholder="例如：0.3583" min="0" step="0.0001" value="0.3583">
+        </div>
+        
+        <div class="input-group">
+            <label for="step">步长（度）</label>
+            <input type="number" id="step" placeholder="例如：10" min="1" step="1" value="10">
+        </div>
+        
+        <button onclick="calculateFee()">计算电费</button>
+        
+        <div class="total-info" id="totalInfo" style="display: none;"></div>
+        
+        <div class="result-header" id="resultHeader" style="display: none;">
+            <div>峰时用电量(度)</div>
+            <div>谷时用电量(度)</div>
+            <div>总电费(元)</div>
+        </div>
+        
+        <div id="resultList"></div>
+    </div>
+
+    <script>
+        function calculateFee() {
+            // 获取输入值
+            const totalKwh = parseFloat(document.getElementById('totalKwh').value);
+            const peakPrice = parseFloat(document.getElementById('peakPrice').value);
+            const valleyPrice = parseFloat(document.getElementById('valleyPrice').value);
+            const step = parseInt(document.getElementById('step').value);
+            
+            // 清空之前的结果和错误提示
+            document.getElementById('resultList').innerHTML = '';
+            document.getElementById('totalError').style.display = 'none';
+            document.getElementById('resultHeader').style.display = 'none';
+            document.getElementById('totalInfo').style.display = 'none';
+            
+            // 验证总用电量
+            if (isNaN(totalKwh) || totalKwh < 0) {
+                document.getElementById('totalError').style.display = 'block';
+                return;
+            }
+            
+            // 补全默认值
+            const peak = isNaN(peakPrice) ? 0.5583 : peakPrice;
+            const valley = isNaN(valleyPrice) ? 0.3583 : valleyPrice;
+            const calcStep = isNaN(step) || step < 1 ? 10 : step;
+            
+            // 显示总信息
+            document.getElementById('totalInfo').style.display = 'block';
+            document.getElementById('totalInfo').innerText = 
+                `总用电量：${totalKwh}度 | 峰时电价：${peak}元/度 | 谷时电价：${valley}元/度`;
+            
+            // 显示结果表头
+            document.getElementById('resultHeader').style.display = 'flex';
+            
+            // 计算并显示所有组合
+            const resultList = document.getElementById('resultList');
+            let peakKwh = 0;
+            
+            // 遍历所有峰时用电量组合
+            while (peakKwh <= totalKwh) {
+                const valleyKwh = totalKwh - peakKwh;
+                const totalFee = (peakKwh * peak) + (valleyKwh * valley);
+                
+                // 创建结果项
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <div>${peakKwh.toFixed(1)}</div>
+                    <div>${valleyKwh.toFixed(1)}</div>
+                    <div>${totalFee.toFixed(2)}</div>
+                `;
+                resultList.appendChild(item);
+                
+                // 步长累加，最后一步处理边界值
+                if (peakKwh + calcStep > totalKwh && peakKwh !== totalKwh) {
+                    peakKwh = totalKwh;
+                } else {
+                    peakKwh += calcStep;
+                }
+            }
+        }
+        
+        // 输入框回车触发计算
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateFee();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
